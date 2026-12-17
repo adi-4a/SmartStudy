@@ -2,18 +2,19 @@
 "use client";
 
 import { useState } from "react";
-import Navbar from "../components/Navbar";
-import StatsCards from "../components/StatsCards";
-import TaskForm from "../components/TaskForm";
-import TaskList from "../components/TaskList";
-import StudyPlanner from "../components/StudyPlanner";
-import { TaskProvider } from "../context/TaskContext";
+import Navbar from "./components/Navbar";
+import StatsCards from "./components/StatsCards";
+import TaskForm from "./components/TaskForm";
+import TaskList from "./components/TaskList";
+import StudyPlanner from "./components/StudyPlanner";
+import { TaskProvider } from "./context/TaskContext";
 
 function Dashboard() {
   const [editTask, setEditTask] = useState(null);
 
   const handleEdit = (task) => {
     setEditTask(task);
+
     document.getElementById("task-form")?.scrollIntoView({
       behavior: "smooth",
     });
