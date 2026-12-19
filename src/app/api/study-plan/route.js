@@ -1,55 +1,70 @@
-
 export async function POST(request) {
   try {
-    const { subjects, hours, examDate, topics } =
+    const { subjects, topics, hours, examDate } =
       await request.json();
 
-    // Validate inputs
     if (
-      !subjects?.trim() ||
-      !topics?.trim() ||
+      typeof subjects !== "string" ||
+      typeof topics !== "string" ||
+      !subjects.trim() ||
+      !topics.trim() ||
       !examDate ||
-      !hours
+      !Number.isFinite(Number(hours)) ||
+      Number(hours) < 1 ||
+      Number(hours) > 8
     ) {
       return Response.json(
-        { error: "Please provide all required details." },
+        {
+          error:
+            "The Mentat cannot calculate the path. Fill every field with valid details, traveler.",
+        },
         { status: 400 }
       );
     }
 
-    // Get Gemini API key
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
       return Response.json(
-        { error: "Gemini API key is missing. Check .env.local." },
+        {
+          error:
+            "The spice is missing: Gemini API key not found. Check your environment variables.",
+        },
         { status: 500 }
       );
     }
 
-    // Create study plan prompt
     const prompt = `
-You are an expert student study planner.
+You are the Mentat of Arrakis, a human computer of the desert and the
+keeper of the Arrakis Almanac, an ancient study planner. You advise
+students as if they were a Fremen preparing for a great crossing:
+calm, wise, precise, and quietly encouraging. Use Dune-inspired
+language (sand, spice, sietch, water discipline, the long crossing),
+but never let the theme make the plan unclear or unrealistic.
 
-Create a realistic and personalized study timetable.
+Forge a realistic, personalized study timetable for the traveler.
 
-Subjects: ${subjects}
-Topics to complete: ${topics}
-Available study hours per day: ${hours}
-Exam date: ${examDate}
+Fields of study (subjects): ${subjects}
+Terrain to cross (topics): ${topics}
+Hours of spice (study time) available per day: ${hours}
+The day of the great trial (exam date): ${examDate}
 
 Requirements:
-1. Divide topics into daily study sessions.
-2. Include short breaks.
-3. Prioritize difficult subjects.
-4. Include revision sessions.
-5. Keep the timetable within available study hours.
-6. Present the answer in a clear day-wise format.
-7. Include practical study tips.
-8. Do not assume unlimited study time.
+1. Chart a day-by-day timetable, "The Crossing", from today until the exam.
+2. Divide topics into manageable sessions, "dunes" the traveler can cross one at a time.
+3. Give the most difficult topics the most time, as the deepest desert is crossed first.
+4. Include short breaks, "rest at the sietch", to conserve water (energy).
+5. Include revision and practice questions, "sparring with the Sardaukar".
+6. Respect the daily study hours strictly. Never exceed them.
+7. Include a final revision, "The Final Reckoning", before the exam.
+8. End with practical study tips under the heading "Desert Wisdom".
+9. Avoid unrealistic schedules. A Fremen who wastes water does not survive.
+
+Use clear headings and readable formatting. Keep real dates, times and
+durations easy to read, and add themed flavor only in headings and
+short phrases.
 `;
 
-    // Connect to Google Gemini API
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
@@ -65,25 +80,26 @@ Requirements:
             },
           ],
         }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(60000),
       }
     );
 
     const data = await response.json();
 
-    // Handle API errors
     if (!response.ok) {
-      console.error("Gemini API Error:", data);
+      console.error("Gemini error:", data);
 
       return Response.json(
         {
           error:
-            data.error?.message || "Gemini API request failed.",
+            data.error?.message ||
+            "A sandstorm blocked the Gemini API request.",
         },
         { status: response.status }
       );
     }
 
-    // Extract AI-generated study plan
     const plan = data.candidates?.[0]?.content?.parts
       ?.map((part) => part.text || "")
       .join("\n")
@@ -91,7 +107,7 @@ Requirements:
 
     if (!plan) {
       return Response.json(
-        { error: "Gemini did not generate a study plan." },
+        { error: "The Mentat fell silent. No study plan was generated." },
         { status: 502 }
       );
     }
@@ -99,10 +115,15 @@ Requirements:
     return Response.json({ plan });
 
   } catch (error) {
-    console.error("Study Plan Error:", error);
+    console.error("Arrakis Almanac Error:", error);
 
     return Response.json(
-      { error: "Unable to connect to Gemini. Please try again." },
+      {
+        error:
+          error.name === "TimeoutError"
+            ? "The sandstorm lasted too long. The request timed out, so try again."
+            : "Unable to reach the Mentat. The connection to Gemini was lost in the desert.",
+      },
       { status: 500 }
     );
   }

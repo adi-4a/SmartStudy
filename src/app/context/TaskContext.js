@@ -3,32 +3,37 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 
-const TaskContext = createContext();
+const TaskContext = createContext(null);
 
 export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const savedTasks = localStorage.getItem("smartstudy-tasks");
-
-    if (savedTasks) {
-      setTasks(JSON.parse(savedTasks));
+    try {
+      const saved = localStorage.getItem("smartstudy_tasks");
+      if (saved) setTasks(JSON.parse(saved));
+    } catch (error) {
+      console.error("Loading tasks failed:", error);
+    } finally {
+      setReady(true);
     }
-
-    setLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (loaded) {
-      localStorage.setItem("smartstudy-tasks", JSON.stringify(tasks));
+    if (ready) {
+      localStorage.setItem("smartstudy_tasks", JSON.stringify(tasks));
     }
-  }, [tasks, loaded]);
+  }, [tasks, ready]);
 
   const addTask = (task) => {
     setTasks((prev) => [
       ...prev,
-      { ...task, id: Date.now(), completed: false },
+      {
+        ...task,
+        id: crypto.randomUUID(),
+        completed: false,
+      },
     ]);
   };
 
@@ -36,10 +41,10 @@ export function TaskProvider({ children }) {
     setTasks((prev) => prev.filter((task) => task.id !== id));
   };
 
-  const updateTask = (id, updatedTask) => {
+  const editTask = (id, updated) => {
     setTasks((prev) =>
       prev.map((task) =>
-        task.id === id ? { ...task, ...updatedTask } : task
+        task.id === id ? { ...task, ...updated } : task
       )
     );
   };
@@ -54,9 +59,21 @@ export function TaskProvider({ children }) {
     );
   };
 
+  const clearCompleted = () => {
+    setTasks((prev) => prev.filter((task) => !task.completed));
+  };
+
   return (
     <TaskContext.Provider
-      value={{ tasks, addTask, deleteTask, updateTask, toggleTask, loaded }}
+      value={{
+        tasks,
+        addTask,
+        deleteTask,
+        editTask,
+        toggleTask,
+        clearCompleted,
+        ready,
+      }}
     >
       {children}
     </TaskContext.Provider>
@@ -64,5 +81,11 @@ export function TaskProvider({ children }) {
 }
 
 export function useTasks() {
-  return useContext(TaskContext);
+  const context = useContext(TaskContext);
+
+  if (!context) {
+    throw new Error("useTasks must be used inside TaskProvider");
+  }
+
+  return context;
 }

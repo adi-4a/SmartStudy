@@ -1,132 +1,134 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useTasks } from "../context/TaskContext";
 
-const initialForm = {
-  title: "",
-  subject: "",
-  deadline: "",
-  priority: "Medium",
-};
+export default function TaskForm({ selectedTask, onFinish }) {
+  const { addTask, editTask } = useTasks();
 
-export default function TaskForm({ editTask, onCancel }) {
-  const { addTask, updateTask } = useTasks();
-  const [form, setForm] = useState(initialForm);
-  const [error, setError] = useState("");
+  const [title, setTitle] = useState("");
+  const [subject, setSubject] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [priority, setPriority] = useState("Medium");
 
   useEffect(() => {
-    if (editTask) {
-      setForm({
-        title: editTask.title,
-        subject: editTask.subject,
-        deadline: editTask.deadline,
-        priority: editTask.priority,
-      });
+    if (selectedTask) {
+      setTitle(selectedTask.title || "");
+      setSubject(selectedTask.subject || "");
+      setDeadline(selectedTask.deadline || "");
+      setPriority(selectedTask.priority || "Medium");
     } else {
-      setForm(initialForm);
+      resetForm();
     }
-  }, [editTask]);
+  }, [selectedTask]);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  function resetForm() {
+    setTitle("");
+    setSubject("");
+    setDeadline("");
+    setPriority("Medium");
+  }
 
-  const handleSubmit = (e) => {
+  function handleSubmit(e) {
     e.preventDefault();
 
-    if (!form.title.trim() || !form.subject.trim() || !form.deadline) {
-      setError("Please fill in all fields.");
-      return;
-    }
+    const taskData = {
+      title: title.trim(),
+      subject: subject.trim(),
+      deadline,
+      priority,
+      completed: selectedTask?.completed || false,
+    };
 
-    if (form.deadline < new Date().toLocaleDateString("en-CA")) {
-      setError("Please select a future date.");
-      return;
-    }
-
-    if (editTask) {
-      updateTask(editTask.id, form);
-      onCancel();
+    if (selectedTask) {
+      editTask(selectedTask.id, taskData);
     } else {
-      addTask(form);
-      setForm(initialForm);
+      addTask(taskData);
     }
 
-    setError("");
-  };
+    resetForm();
+
+    if (onFinish) {
+      onFinish();
+    }
+  }
+
+  const fieldClass =
+    "w-full bg-[#120d08] text-[#f3e3c3] placeholder-[#7a6647] border border-[#4a3418] rounded-xl p-3 focus:outline-none focus:border-[#d9a441] focus:shadow-[0_0_12px_#d9a44133] transition-all";
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4"
-    >
-      <h2 className="text-xl font-semibold text-slate-800">
-        {editTask ? "Edit Assignment" : "Add New Assignment"}
+    <div className="bg-[#1a120a] rounded-2xl border border-[#4a3418] p-6 shadow-[0_0_24px_#d9a44112]">
+      <h2 className="text-2xl font-bold font-serif tracking-wide text-[#f0c36a] mb-5">
+        {selectedTask ? "◈ Reshape the Mission" : "◈ Chart a New Mission"}
       </h2>
 
-      <input
-        name="title"
-        value={form.title}
-        onChange={handleChange}
-        placeholder="Assignment title"
-        className="w-full border rounded-lg p-3"
-      />
-
-      <input
-        name="subject"
-        value={form.subject}
-        onChange={handleChange}
-        placeholder="Subject name"
-        className="w-full border rounded-lg p-3"
-      />
-
-      <div>
-        <label className="block text-sm mb-1 text-slate-600">
-          Deadline
-        </label>
+      <form onSubmit={handleSubmit} className="space-y-4">
         <input
-          type="date"
-          name="deadline"
-          value={form.deadline}
-          min={new Date().toLocaleDateString("en-CA")}
-          onChange={handleChange}
-          className="w-full border rounded-lg p-3"
+          type="text"
+          placeholder="Assignment title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className={fieldClass}
+          required
         />
-      </div>
 
-      <select
-        name="priority"
-        value={form.priority}
-        onChange={handleChange}
-        className="w-full border rounded-lg p-3 bg-white"
-      >
-        <option value="Low">Low Priority</option>
-        <option value="Medium">Medium Priority</option>
-        <option value="High">High Priority</option>
-      </select>
+        <input
+          type="text"
+          placeholder="Subject (e.g. MATH)"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          className={fieldClass}
+          required
+        />
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+        <div>
+          <label
+            htmlFor="assignment-deadline"
+            className="block text-sm font-semibold mb-2 tracking-wide text-[#e0c48a]"
+          >
+            Day of Reckoning (deadline)
+          </label>
+          <input
+            id="assignment-deadline"
+            type="date"
+            value={deadline}
+            min={new Date().toLocaleDateString("en-CA")}
+            onChange={(e) => setDeadline(e.target.value)}
+            className={`${fieldClass} [color-scheme:dark]`}
+            required
+          />
+        </div>
 
-      <div className="flex gap-3">
+        <select
+          value={priority}
+          onChange={(e) => setPriority(e.target.value)}
+          className={fieldClass}
+        >
+          <option value="Low">Low Priority</option>
+          <option value="Medium">Medium Priority</option>
+          <option value="High">High Priority</option>
+        </select>
+
         <button
           type="submit"
-          className="bg-indigo-600 text-white px-5 py-3 rounded-lg hover:bg-indigo-700"
+          className="w-full bg-gradient-to-r from-[#c9581f] to-[#d9a441] hover:from-[#e8742f] hover:to-[#f0c36a] text-[#1a0f05] rounded-xl p-4 font-semibold tracking-[2px] transition-all"
         >
-          {editTask ? "Update Task" : "Add Task"}
+          {selectedTask ? "UPDATE THE LEDGER" : "ADD TO THE LEDGER"}
         </button>
 
-        {editTask && (
+        {selectedTask && (
           <button
             type="button"
-            onClick={onCancel}
-            className="bg-slate-200 px-5 py-3 rounded-lg"
+            onClick={() => {
+              resetForm();
+              if (onFinish) onFinish();
+            }}
+            className="w-full border border-[#4a3418] text-[#b39a72] hover:text-[#f3d9a0] hover:bg-[#1c140b] rounded-xl p-3 tracking-[2px] text-sm transition-all"
           >
-            Cancel
+            WITHDRAW
           </button>
         )}
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }

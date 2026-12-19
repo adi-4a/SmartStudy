@@ -1,100 +1,154 @@
-
 "use client";
 
 import { useState } from "react";
+
 import Navbar from "./components/Navbar";
 import StatsCards from "./components/StatsCards";
 import TaskForm from "./components/TaskForm";
 import TaskList from "./components/TaskList";
 import StudyPlanner from "./components/StudyPlanner";
-import { TaskProvider } from "./context/TaskContext";
 
-function StudyDashboard() {
+import {
+  TaskProvider,
+  useTasks,
+} from "./context/TaskContext";
+
+function Dashboard() {
   const [selectedTask, setSelectedTask] = useState(null);
 
-  const editSelectedTask = (task) => {
+  const { ready } = useTasks();
+
+  const handleEdit = (task) => {
     setSelectedTask(task);
 
-    const formSection = document.querySelector("#task-form");
-
-    if (formSection) {
-      formSection.scrollIntoView({
+    setTimeout(() => {
+      document.getElementById("task-form")?.scrollIntoView({
         behavior: "smooth",
         block: "center",
       });
-    }
+    }, 100);
   };
 
-  const cancelEditing = () => {
+  const handleFinish = () => {
     setSelectedTask(null);
   };
 
+  if (!ready) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-5xl mb-4 text-[#f0c36a] animate-pulse">
+            ✦
+          </div>
+
+          <h2 className="text-xl font-serif tracking-widest text-[#f3e3c3]">
+            ARRAKIS ALMANAC
+          </h2>
+
+          <p className="text-[#a8926f] mt-2 text-sm">
+            Reading the sands...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-slate-100">
+    <main className="min-h-screen">
+
+      {/* Navigation */}
       <Navbar />
 
-      <main className="max-w-7xl mx-auto px-6 py-10">
+      <div
+        id="dashboard"
+        className="max-w-7xl mx-auto px-5 md:px-8 py-12"
+      >
 
-        {/* Dashboard Heading */}
-        <section className="mb-8">
-          <h1 className="text-3xl font-extrabold text-slate-800">
-            Your SmartStudy Dashboard 📚
+        {/* Welcome section */}
+        <header className="mb-12">
+          <p className="text-[#c39a5b] text-xs tracking-[4px] font-semibold mb-5">
+            ✧ A DESERT ALMANAC FOR YOUR STUDIES ✧
+          </p>
+
+          <h1 className="text-4xl md:text-6xl font-serif font-bold leading-tight text-[#f3e3c3]">
+            Walk the long path
+            <br />
+            to academic mastery.
           </h1>
 
-          <p className="text-slate-600 mt-3">
-            Plan your learning, manage daily tasks, and stay on track
-            with your academic goals.
+          <p className="text-[#b39a72] mt-5 text-base md:text-lg">
+            Water is discipline. Knowledge is the spice.
           </p>
-        </section>
 
-        {/* Task Statistics */}
-        <section>
+          <div className="mt-7 w-32 h-px bg-gradient-to-r from-[#d9a441] to-transparent" />
+        </header>
+
+        {/* Statistics */}
+        <section className="mb-10">
           <StatsCards />
         </section>
 
-        {/* Task Management */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-10">
+        {/* Assignment management */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-7 items-start">
 
-          <div
-            id="task-form"
-            className="rounded-xl"
-          >
+          <div id="task-form" className="scroll-mt-28">
             <TaskForm
-              editTask={selectedTask}
-              onCancel={cancelEditing}
+              selectedTask={selectedTask}
+              onFinish={handleFinish}
             />
           </div>
 
-          <div
-            id="tasks"
-            className="rounded-xl"
-          >
-            <TaskList onEdit={editSelectedTask} />
+          <div id="tasks" className="scroll-mt-28">
+            <TaskList onEdit={handleEdit} />
           </div>
 
         </section>
 
-        {/* Study Planning Section */}
-        <section className="mt-10">
+        {/* AI Study Planner */}
+        <section className="mt-12 scroll-mt-28">
+          <div className="mb-6">
+            <p className="text-xs tracking-[4px] text-[#c39a5b] mb-3">
+              ✧ THE MENTAT'S COUNSEL
+            </p>
+
+            <h2 className="text-3xl md:text-4xl font-serif text-[#f3e3c3]">
+              Chart Your Crossing
+            </h2>
+
+            <p className="text-[#b39a72] mt-2">
+              Let the Mentat illuminate your path to the day of the great trial.
+            </p>
+          </div>
+
           <StudyPlanner />
         </section>
 
         {/* Footer */}
-        <footer className="mt-12 border-t border-slate-200 py-6 text-center">
-          <p className="text-sm text-slate-500">
-            © 2026 SmartStudy. Learn Better, Plan Smarter, Achieve More.
+        <footer className="mt-16 border-t border-[#4a3418] pt-8 pb-5 text-center">
+
+          <p className="text-lg font-serif tracking-[4px] text-[#f0c36a]">
+            ✦ ARRAKIS ALMANAC ✦
           </p>
+
+          <p className="text-xs tracking-widest text-[#a8926f] mt-3">
+            KEEPERS OF THE DESERT KNOWLEDGE
+          </p>
+
+          <p className="text-xs text-[#80694a] mt-5">
+            © 2026 Arrakis Almanac. Built for those who cross the sands.
+          </p>
+
         </footer>
 
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 
 export default function Home() {
   return (
     <TaskProvider>
-      <StudyDashboard />
+      <Dashboard />
     </TaskProvider>
   );
 }

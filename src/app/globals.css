@@ -1,24 +1,78 @@
-
 @import "tailwindcss";
 
-* {
-  box-sizing: border-box;
+/* Fonts are loaded in layout.js via next/font (Cinzel + Inter) */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cinzel), Georgia, "Times New Roman", serif;
+}
+
+:root {
+  --night: #0b0806;
+  --sand: #f3e3c3;
+  --spice: #d9a441;
+  --ember: #e8742f;
 }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
-  margin: 0;
-  background: #f8fafc;
-  color: #1e293b;
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  color: var(--sand);
+  font-family: var(--font-sans);
+  background-color: var(--night);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(217, 164, 65, 0.16), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 100% 100%, rgba(232, 116, 47, 0.1), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 0% 80%, rgba(111, 183, 214, 0.05), transparent 70%);
+  background-attachment: fixed;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: 2px solid #818cf8;
-  outline-offset: 1px;
+::selection {
+  background: rgba(217, 164, 65, 0.35);
+  color: #fff4d8;
+}
+
+/* Dark dropdown options */
+select option {
+  background: #120d08;
+  color: var(--sand);
+}
+
+/* Make the date picker icon visible on dark inputs */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8) sepia(1) saturate(3) hue-rotate(5deg);
+  cursor: pointer;
+}
+
+/* Desert-toned scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #4a3418 #0b0806;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0806;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a3418;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8a5f2a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
