@@ -1,84 +1,104 @@
 
 export async function POST(request) {
   try {
+    // Get details entered by the student
     const { subjects, hours, examDate, topics } =
       await request.json();
 
-    if (!subjects?.trim() || !topics?.trim() || !examDate) {
+    // Validate input fields
+    if (
+      !subjects?.trim() ||
+      !topics?.trim() ||
+      !examDate ||
+      !hours
+    ) {
       return Response.json(
-        { error: "Please fill in all fields." },
+        { error: "Please provide all required details." },
         { status: 400 }
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      return Response.json(
-        { error: "Gemini API key is missing." },
-        { status: 500 }
-      );
-    }
-
+    // Create the AI study plan prompt
     const prompt = `
-      Create a personalized student study timetable.
+You are an expert student study planner.
 
-      Subjects: ${subjects}
-      Topics: ${topics}
-      Hours per day: ${hours}
-      Exam date: ${examDate}
+Create a realistic and easy-to-follow study timetable.
 
-      Include daily sessions, breaks, revision
-      and prioritize difficult subjects.
-    `;
+Subjects: ${subjects}
+Topics to complete: ${topics}
+Available study hours per day: ${hours}
+Exam date: ${examDate}
 
+Requirements:
+1. Divide topics into daily study sessions.
+2. Include short breaks.
+3. Prioritize difficult subjects.
+4. Include revision sessions.
+5. Keep the timetable within the available study hours.
+6. Present the answer in a clear day-wise format.
+7. Include practical study tips.
+8. Do not assume the student has unlimited time.
+`;
+
+    // Connect to local Ollama AI
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      "http://127.0.0.1:11434/api/chat",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
         },
         body: JSON.stringify({
-          contents: [
+          model: "llama3.2:latest",
+          messages: [
             {
-              parts: [{ text: prompt }],
+              role: "user",
+              content: prompt,
             },
           ],
+          stream: false,
         }),
       }
     );
 
+    // Read Ollama response
     const data = await response.json();
 
+    // Handle API errors
     if (!response.ok) {
       return Response.json(
-        { error: data.error?.message || "Gemini API failed." },
+        {
+          error: data.error || "Ollama API request failed.",
+        },
         { status: response.status }
       );
     }
 
-    const plan = data.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text || "")
-      .join("\n")
-      .trim();
+    // Extract generated study plan
+    const plan = data.message?.content?.trim();
 
     if (!plan) {
       return Response.json(
-        { error: "No study plan generated." },
+        {
+          error: "Ollama did not generate a study plan. Please try again.",
+        },
         { status: 502 }
       );
     }
 
+    // Return generated plan to frontend
     return Response.json({ plan });
 
   } catch (error) {
-    console.error(error);
+    console.error("Study Plan Error:", error);
 
     return Response.json(
-      { error: "Something went wrong." },
+      {
+        error:
+          "Unable to connect to Ollama. Make sure Ollama is running on your laptop.",
+      },
       { status: 500 }
     );
   }
 }
+
